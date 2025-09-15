@@ -678,12 +678,36 @@ showStarCollectAnimation(letter) {
     };
   }, []);
 
+  // return (
+  //   <div
+  //     id="phaser-container"
+  //     style={{ width: "100vw", height: "100vh", overflow: "hidden" }}
+  //   />
+  // );
   return (
+  <div
+    style={{
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      width: "100vw",
+      height: "100vh",
+      overflow: "hidden",
+    }}
+  >
     <div
       id="phaser-container"
-      style={{ width: "100vw", height: "100vh", overflow: "hidden" }}
+      style={{
+        flex: 1,
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+      }}
     />
-  );
+  </div>
+);
 };
 
 export default PhaserGame;
