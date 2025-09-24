@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from "react";
 import Phaser from "phaser";
 
@@ -44,7 +43,7 @@ const PhaserGame = () => {
           V: "Van",
           W: "Watch",
           X: "Xylophone",
-          Y: "Yatch",
+          Y: "Yacht",
           Z: "Zebra",
         };
       }
@@ -76,7 +75,6 @@ const PhaserGame = () => {
           }
         }
 
-        // ✅ Load reward images
         const rewardImages = import.meta.glob("../assets/rewards/*.png", {
           eager: true,
         });
@@ -90,7 +88,6 @@ const PhaserGame = () => {
           }
         }
 
-        // ✅ Load reward sounds
         const rewardSounds = import.meta.glob(
           "../assets/sounds/rewards/*.mp3",
           { eager: true }
@@ -105,32 +102,18 @@ const PhaserGame = () => {
           }
         }
 
-        this.load.once("complete", () => {
-          console.log(
-            "Audio keys loaded after preload:",
-            this.cache.audio.getKeys()
-          );
-        });
-
         this.load.audio(
           "bgm",
           new URL("../assets/sounds/bgm.mp3", import.meta.url).href
         );
-
-        // this.load.image(
-        //   "bucket",
-        //   new URL("../assets/icons/bucket.png", import.meta.url).href
-        // );
       }
 
       create() {
-        console.log("Audio keys loaded:", this.cache.audio.getKeys());
         this.matter.world.setBounds().disableGravity();
 
-        //background music
         this.backgroundMusic = this.sound.add("bgm", {
           loop: true,
-          volume: 0.2, // adjust as needed
+          volume: 0.2,
         });
         this.backgroundMusic.play();
 
@@ -182,12 +165,37 @@ const PhaserGame = () => {
         this.scale.on("resize", this.resize, this);
 
         this.spawnLetter();
+
+        // ✨ Random direction change every 2-4 seconds
+        this.time.addEvent({
+          delay: Phaser.Math.Between(2000, 4000),
+          loop: true,
+          callback: () => {
+            this.letterSprites.forEach((sprite) => {
+              sprite.setVelocity(
+                Phaser.Math.FloatBetween(-2, 2),
+                Phaser.Math.FloatBetween(-2, 2)
+              );
+            });
+          },
+        });
+
+        // 🚀 Speed up letters every 5 seconds
+        this.time.addEvent({
+          delay: 5000,
+          loop: true,
+          callback: () => {
+            this.letterSprites.forEach((sprite) => {
+              const v = sprite.body.velocity;
+              sprite.setVelocity(v.x * 1.1, v.y * 1.1);
+            });
+          },
+        });
       }
 
       resize(gameSize) {
         const width = gameSize.width;
         const height = gameSize.height;
-
         this.scoreText.setPosition(16, 16);
         this.collectText.setPosition(width / 2, height / 2);
       }
@@ -195,343 +203,6 @@ const PhaserGame = () => {
       updateScore() {
         this.score += 10;
         this.scoreText.setText(`Score: ${this.score}`);
-      }
-
-      // showAppleCollectAnimation(letter) {
-      //   const centerX = this.cameras.main.centerX;
-      //   const centerY = this.cameras.main.centerY;
-
-      //   const rewardKey = `reward_${letter}`;
-      //   console.log("🎯 Attempting to play reward sound for:", rewardKey);
-
-      //   if (!this.sound.get(rewardKey)) {
-      //     this.sound.add(rewardKey);
-      //     console.log(`✅ Registered reward sound: ${rewardKey}`);
-      //   }
-
-      //   this.sound.play(rewardKey);
-
-      //   // Show reward image
-      //   const rewardImage = this.add
-      //     .image(centerX, centerY, rewardKey)
-      //     .setScale(0.5)
-      //     .setDepth(1);
-
-      //   const name = this.rewardNameMap[letter] || letter;
-      //   const rewardText = this.add
-      //     .text(centerX, centerY + 120, `🎁 You got a ${name}!`, {
-      //       fontSize: "24px",
-      //       color: "#ffff00",
-      //       fontStyle: "bold",
-      //       align: "center",
-      //     })
-      //     .setOrigin(0.5)
-      //     .setDepth(2);
-
-      //   const rewardItems = [];
-      //   for (let i = 0; i < 5; i++) {
-      //     const item = this.matter.add
-      //       .image(centerX, centerY, "apple")
-      //       .setCircle(20)
-      //       .setBounce(0.8)
-      //       .setScale(0.2)
-      //       .setVelocity(
-      //         Phaser.Math.Between(-3, 3),
-      //         Phaser.Math.Between(-6, -3)
-      //       );
-      //     rewardItems.push(item);
-      //   }
-
-      //   // ✅ Cleanup and move to next letter
-      //   this.time.delayedCall(3000, () => {
-      //     rewardImage.destroy();
-      //     rewardText.destroy();
-      //     rewardItems.forEach((item) => item.destroy());
-
-      //     this.collectText.setVisible(false);
-      //     this.currentIndex++; // Move to next letter
-      //     this.isRewarding = false;
-
-      //     if (this.currentIndex >= this.letters.length) {
-      //       this.showFinalCelebration();
-      //     } else {
-      //       this.spawnLetter();
-      //     }
-      //   });
-      // }
-// showStarCollectAnimation(letter) {
-//   const centerX = this.cameras.main.centerX;
-//   const centerY = this.cameras.main.centerY;
-
-//   const rewardKey = `reward_${letter}`;
-//   console.log("🎯 Attempting to play reward sound for:", rewardKey);
-
-//   if (!this.sound.get(rewardKey)) {
-//     this.sound.add(rewardKey);
-//     console.log(`✅ Registered reward sound: ${rewardKey}`);
-//   }
-
-//   this.sound.play(rewardKey);
-
-//   // Reward image bouncing animation
-//   const rewardImage = this.add.image(centerX, centerY, rewardKey).setScale(0.5).setDepth(1);
-
-//   this.tweens.add({
-//     targets: rewardImage,
-//     y: centerY - 20,
-//     duration: 500,
-//     ease: 'Sine.easeInOut',
-//     yoyo: true,
-//     repeat: -1,
-//   });
-
-//   // Glowing reward text
-//   const name = this.rewardNameMap[letter] || letter;
-//   const rewardText = this.add.text(centerX, centerY + 120, `✨ You got a ${name}! ✨`, {
-//     fontSize: '28px',
-//     color: '#ffff00',
-//     fontStyle: 'bold',
-//     stroke: '#ffcc00',
-//     strokeThickness: 4,
-//     shadow: { fill: true, color: '#ffaa00', blur: 10, offsetX: 0, offsetY: 0 },
-//   })
-//   .setOrigin(0.5)
-//   .setDepth(2);
-
-//   this.tweens.add({
-//     targets: rewardText,
-//     alpha: { from: 1, to: 0.5 },
-//     duration: 1000,
-//     ease: 'Sine.easeInOut',
-//     yoyo: true,
-//     repeat: -1,
-//   });
-
-//   // Sparkling stars animation around the reward image
-//   const stars = [];
-//   for (let i = 0; i < 10; i++) {
-//     const star = this.add.star(
-//       centerX + Phaser.Math.Between(-100, 100),
-//       centerY + Phaser.Math.Between(-80, 80),
-//       5,
-//       5,
-//       10,
-//       0xffff00,
-//       1
-//     );
-//     stars.push(star);
-
-//     this.tweens.add({
-//       targets: star,
-//       alpha: { from: 1, to: 0 },
-//       scale: { from: 1, to: 0 },
-//       duration: Phaser.Math.Between(800, 1200),
-//       ease: 'Cubic.easeOut',
-//       yoyo: false,
-//       repeat: -1,
-//       delay: Phaser.Math.Between(0, 1200),
-//       onRepeat: () => {
-//         star.x = centerX + Phaser.Math.Between(-100, 100);
-//         star.y = centerY + Phaser.Math.Between(-80, 80);
-//         star.scale = 1;
-//         star.alpha = 1;
-//       },
-//     });
-//   }
-
-//   // Cleanup and move to next letter after 3 seconds
-//   this.time.delayedCall(3000, () => {
-//     rewardImage.destroy();
-//     rewardText.destroy();
-//     stars.forEach((star) => star.destroy());
-
-//     this.collectText.setVisible(false);
-//     this.currentIndex++;
-//     this.isRewarding = false;
-
-//     if (this.currentIndex >= this.letters.length) {
-//       this.showFinalCelebration();
-//     } else {
-//       this.spawnLetter();
-//     }
-//   });
-// }
-
-showStarCollectAnimation(letter) {
-  const centerX = this.cameras.main.centerX;
-  const centerY = this.cameras.main.centerY;
-
-  const rewardKey = `reward_${letter}`;
-  console.log("🎯 Attempting to play reward sound for:", rewardKey);
-
-  if (!this.sound.get(rewardKey)) {
-    this.sound.add(rewardKey);
-    console.log(`✅ Registered reward sound: ${rewardKey}`);
-  }
-
-  // Lower BGM volume smoothly before playing reward sound
-  this.tweens.add({
-    targets: this.backgroundMusic,
-    volume: 0.1,
-    duration: 500,
-    ease: "Power1",
-    onComplete: () => {
-      // Play reward sound at reduced volume
-      this.sound.play(rewardKey, { volume: 0.5 });
-
-      // Restore BGM volume after 4 seconds
-      this.time.delayedCall(4000, () => {
-        this.tweens.add({
-          targets: this.backgroundMusic,
-          volume: 0.2,
-          duration: 500,
-          ease: "Power1",
-        });
-      });
-    },
-  });
-
-  // Reward image with initial alpha 0 (invisible)
-  const rewardImage = this.add
-    .image(centerX, centerY, rewardKey)
-    .setScale(0.5)
-    .setDepth(1)
-    .setAlpha(0);
-
-  // Fade in reward image
-  this.tweens.add({
-    targets: rewardImage,
-    alpha: 1,
-    duration: 800,
-    ease: "Power1",
-  });
-
-  // Bounce tween (slower, smoother)
-  this.tweens.add({
-    targets: rewardImage,
-    y: centerY - 20,
-    duration: 1200,
-    ease: "Sine.easeInOut",
-    yoyo: true,
-    repeat: -1,
-  });
-
-  // Reward text with initial alpha 0
-  const name = this.rewardNameMap[letter] || letter;
-  const rewardText = this.add
-    .text(centerX, centerY + 120, `✨ You got a ${name}! ✨`, {
-      fontSize: "28px",
-      color: "#ffff00",
-      fontStyle: "bold",
-      stroke: "#ffcc00",
-      strokeThickness: 4,
-      shadow: { fill: true, color: "#ffaa00", blur: 10, offsetX: 0, offsetY: 0 },
-    })
-    .setOrigin(0.5)
-    .setDepth(2)
-    .setAlpha(0);
-
-  // Fade in reward text with glow effect (pulsating alpha)
-  this.tweens.add({
-    targets: rewardText,
-    alpha: 1,
-    duration: 800,
-    ease: "Power1",
-  });
-  this.tweens.add({
-    targets: rewardText,
-    alpha: { from: 1, to: 0.5 },
-    duration: 1000,
-    ease: "Sine.easeInOut",
-    yoyo: true,
-    repeat: -1,
-    delay: 800,
-  });
-
-  // Sparkling stars animation
-  const stars = [];
-  for (let i = 0; i < 10; i++) {
-    const star = this.add.star(
-      centerX + Phaser.Math.Between(-100, 100),
-      centerY + Phaser.Math.Between(-80, 80),
-      5,
-      5,
-      10,
-      0xffff00,
-      1
-    );
-    stars.push(star);
-
-    this.tweens.add({
-      targets: star,
-      alpha: { from: 1, to: 0 },
-      scale: { from: 1, to: 0 },
-      duration: Phaser.Math.Between(800, 1200),
-      ease: "Cubic.easeOut",
-      yoyo: false,
-      repeat: -1,
-      delay: Phaser.Math.Between(0, 1200),
-      onRepeat: () => {
-        star.x = centerX + Phaser.Math.Between(-100, 100);
-        star.y = centerY + Phaser.Math.Between(-80, 80);
-        star.scale = 1;
-        star.alpha = 1;
-      },
-    });
-  }
-
-  // Fade out and cleanup after ~5 seconds
-  this.time.delayedCall(4200, () => {
-    this.tweens.add({
-      targets: [rewardImage, rewardText],
-      alpha: 0,
-      duration: 800,
-      ease: "Power1",
-      onComplete: () => {
-        rewardImage.destroy();
-        rewardText.destroy();
-        stars.forEach((star) => star.destroy());
-        this.collectText.setVisible(false);
-        this.currentIndex++;
-        this.isRewarding = false;
-
-        if (this.currentIndex >= this.letters.length) {
-          this.showFinalCelebration();
-        } else {
-          this.spawnLetter();
-        }
-      },
-    });
-  });
-}
-
-      showFinalCelebration() {
-        // this.sound.play('collect'); // Optional final sound
-
-        this.add
-          .text(
-            this.scale.width / 2,
-            this.scale.height / 2,
-            "🎊 You collected all letters! 🎊",
-            {
-              fontSize: "32px",
-              color: "#00ff00",
-              fontStyle: "bold",
-            }
-          )
-          .setOrigin(0.5);
-
-        // Falling apples as confetti
-        for (let i = 0; i < 20; i++) {
-          const x = Phaser.Math.Between(100, this.scale.width - 100);
-          const y = -50;
-          this.matter.add
-            .image(x, y, "apple")
-            .setCircle(20)
-            .setScale(0.2)
-            .setBounce(0.8)
-            .setVelocity(Phaser.Math.Between(-1, 1), Phaser.Math.Between(4, 6));
-        }
       }
 
       spawnLetter() {
@@ -569,8 +240,11 @@ showStarCollectAnimation(letter) {
               label: `letter_${letter}_${i}`,
             })
             .setScale(0.2)
-            .setVelocity(Phaser.Math.Between(-1, 1), Phaser.Math.Between(-1, 1))
-            .setInteractive();
+            .setVelocity(
+              Phaser.Math.FloatBetween(-2, 2),
+              Phaser.Math.FloatBetween(-2, 2)
+            )
+            .setIgnoreGravity(true);
 
           letterImage.letterKey = letter;
           this.letterSprites.push(letterImage);
@@ -579,17 +253,13 @@ showStarCollectAnimation(letter) {
 
       handleCollision(event) {
         const pairs = event.pairs;
-
         const currentLetter = this.letters[this.currentIndex];
 
         pairs.forEach((pair) => {
-          const bodyA = pair.bodyA;
-          const bodyB = pair.bodyB;
-
+          const { bodyA, bodyB } = pair;
           const isPlayerA = bodyA.label === "player";
           const isPlayerB = bodyB.label === "player";
 
-          // ✅ Only allow collision with CURRENT letter
           const isLetterA =
             bodyA.label.startsWith("letter_") &&
             bodyA.label.includes(currentLetter);
@@ -605,29 +275,101 @@ showStarCollectAnimation(letter) {
             );
 
             if (letterSprite) {
-              console.log("🎯 Collected letter:", letterSprite.letterKey);
-
-              // 🔊 Play letter sound
               this.sound.play(letterSprite.letterKey);
-
               letterSprite.destroy();
 
               this.letterSprites = this.letterSprites.filter(
                 (sprite) => sprite !== letterSprite
               );
-
               this.updateScore();
               this.clickCount++;
 
-              // ✅ Trigger reward only ONCE
               if (this.clickCount >= this.maxRepeats && !this.isRewarding) {
                 this.isRewarding = true;
-                //this.showAppleCollectAnimation(currentLetter);
                 this.showStarCollectAnimation(currentLetter);
               }
             }
           }
         });
+      }
+
+      showStarCollectAnimation(letter) {
+        const centerX = this.cameras.main.centerX;
+        const centerY = this.cameras.main.centerY;
+        const rewardKey = `reward_${letter}`;
+
+        this.tweens.add({
+          targets: this.backgroundMusic,
+          volume: 0.1,
+          duration: 500,
+          onComplete: () => {
+            this.sound.play(rewardKey, { volume: 0.5 });
+            this.time.delayedCall(4000, () => {
+              this.tweens.add({
+                targets: this.backgroundMusic,
+                volume: 0.2,
+                duration: 500,
+              });
+            });
+          },
+        });
+
+        const rewardImage = this.add
+          .image(centerX, centerY, rewardKey)
+          .setScale(0.5)
+          .setAlpha(0);
+        this.tweens.add({ targets: rewardImage, alpha: 1, duration: 800 });
+
+        const name = this.rewardNameMap[letter] || letter;
+        const rewardText = this.add
+          .text(centerX, centerY + 120, `✨ You got a ${name}! ✨`, {
+            fontSize: "28px",
+            color: "#ffff00",
+            fontStyle: "bold",
+            stroke: "#ffcc00",
+            strokeThickness: 4,
+            shadow: { fill: true, color: "#ffaa00", blur: 10 },
+          })
+          .setOrigin(0.5)
+          .setAlpha(0);
+
+        this.tweens.add({ targets: rewardText, alpha: 1, duration: 800 });
+        this.tweens.add({
+          targets: rewardText,
+          alpha: { from: 1, to: 0.5 },
+          duration: 1000,
+          yoyo: true,
+          repeat: -1,
+          delay: 800,
+        });
+
+        this.time.delayedCall(4200, () => {
+          rewardImage.destroy();
+          rewardText.destroy();
+          this.currentIndex++;
+          this.isRewarding = false;
+
+          if (this.currentIndex >= this.letters.length) {
+            this.showFinalCelebration();
+          } else {
+            this.spawnLetter();
+          }
+        });
+      }
+
+      showFinalCelebration() {
+        this.add
+          .text(
+            this.scale.width / 2,
+            this.scale.height / 2,
+            "🎊 You collected all letters! 🎊",
+            {
+              fontSize: "32px",
+              color: "#00ff00",
+              fontStyle: "bold",
+            }
+          )
+          .setOrigin(0.5);
       }
 
       update() {
@@ -678,36 +420,30 @@ showStarCollectAnimation(letter) {
     };
   }, []);
 
-  // return (
-  //   <div
-  //     id="phaser-container"
-  //     style={{ width: "100vw", height: "100vh", overflow: "hidden" }}
-  //   />
-  // );
   return (
-  <div
-    style={{
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      width: "100vw",
-      height: "100vh",
-      overflow: "hidden",
-    }}
-  >
     <div
-      id="phaser-container"
       style={{
-        flex: 1,
-        width: "100%",
-        height: "100%",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
+        width: "100vw",
+        height: "100vh",
+        overflow: "hidden",
       }}
-    />
-  </div>
-);
+    >
+      <div
+        id="phaser-container"
+        style={{
+          flex: 1,
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      />
+    </div>
+  );
 };
 
 export default PhaserGame;
