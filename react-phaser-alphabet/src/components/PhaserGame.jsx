@@ -1,3 +1,5 @@
+
+
 import React, { useEffect, useRef } from "react";
 import Phaser from "phaser";
 
@@ -11,7 +13,7 @@ const PhaserGame = () => {
       constructor() {
         super("LetterScene");
         this.letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-        this.currentIndex = 0;
+        this.currentLetterIndex = 0;
         this.clickCount = 0;
         this.maxRepeats = 5;
         this.letterSprites = [];
@@ -19,39 +21,25 @@ const PhaserGame = () => {
         this.isRewarding = false;
 
         this.rewardNameMap = {
-          A: "Apple",
-          B: "Ball",
-          C: "Cat",
-          D: "Dog",
-          E: "Egg",
-          F: "Fish",
-          G: "Grapes",
-          H: "Hat",
-          I: "Ice cream",
-          J: "Jug",
-          K: "Kite",
-          L: "Lion",
-          M: "Mango",
-          N: "Nest",
-          O: "Orange",
-          P: "Peacock",
-          Q: "Queen",
-          R: "Rabbit",
-          S: "Sun",
-          T: "Tomato",
-          U: "Umbrella",
-          V: "Van",
-          W: "Watch",
-          X: "Xylophone",
-          Y: "Yacht",
-          Z: "Zebra",
+          A: "Apple", B: "Ball to Play", C: "Cuddly Cat", D: "Dog", E: "Egg",
+          F: "Shiny Fish", G: "Juicy Grapes", H: "Cool Hat", I: "Sweet Ice cream", J: "Water Jug",
+          K: "Playing Kite", L: "Roaring Lion", M: "Yummy Mango", N: "Birds Nest", O: "Tasty Orange",
+          P: "Beautiful Peacock", Q: "Crown from the Queen", R: "Hopping Rabbit", S: "Warm Sun Shine", T: "Red Tomatoes",
+          U: "Colorful Umbrella", V: "Stringed Violin", W: "Shining Watch", X: "Musical Xylophone", Y: "Ride on Yatch",
+          Z: "Stripped Zebra",
         };
       }
 
       preload() {
-        const letterImages = import.meta.glob("../assets/letters/*.png", {
-          eager: true,
-        });
+        // 🔹 Load player sprite
+        this.load.spritesheet(
+          "player",
+          new URL("../assets/player/player.png", import.meta.url).href,
+          { frameWidth: 32, frameHeight: 48 }
+        );
+
+        // 🔹 Load letters
+        const letterImages = import.meta.glob("../assets/letters/*.png", { eager: true });
         this.letterMap = {};
         for (const path in letterImages) {
           const match = path.match(/\/([A-Z])\.png$/);
@@ -62,9 +50,8 @@ const PhaserGame = () => {
           }
         }
 
-        const letterSounds = import.meta.glob("../assets/sounds/*.mp3", {
-          eager: true,
-        });
+        // 🔹 Load letter sounds
+        const letterSounds = import.meta.glob("../assets/sounds/*.mp3", { eager: true });
         this.soundMap = {};
         for (const path in letterSounds) {
           const match = path.match(/\/([A-Z])\.mp3$/);
@@ -75,9 +62,8 @@ const PhaserGame = () => {
           }
         }
 
-        const rewardImages = import.meta.glob("../assets/rewards/*.png", {
-          eager: true,
-        });
+        // 🔹 Load rewards
+        const rewardImages = import.meta.glob("../assets/rewards/*.png", { eager: true });
         this.rewardImageMap = {};
         for (const path in rewardImages) {
           const match = path.match(/\/([A-Z])\.png$/);
@@ -88,10 +74,7 @@ const PhaserGame = () => {
           }
         }
 
-        const rewardSounds = import.meta.glob(
-          "../assets/sounds/rewards/*.mp3",
-          { eager: true }
-        );
+        const rewardSounds = import.meta.glob("../assets/sounds/rewards/*.mp3", { eager: true });
         this.rewardSoundMap = {};
         for (const path in rewardSounds) {
           const match = path.match(/\/([A-Z])\.mp3$/);
@@ -102,236 +85,145 @@ const PhaserGame = () => {
           }
         }
 
-        this.load.audio(
-          "bgm",
-          new URL("../assets/sounds/bgm.mp3", import.meta.url).href
-        );
+        // 🔹 Background music
+        this.load.audio("bgm", new URL("../assets/sounds/bgm.mp3", import.meta.url).href);
       }
 
       create() {
-        this.matter.world.setBounds().disableGravity();
-
-        this.backgroundMusic = this.sound.add("bgm", {
-          loop: true,
-          volume: 0.2,
-        });
+        // 🎵 Background music
+        this.backgroundMusic = this.sound.add("bgm", { loop: true, volume: 0.2 });
         this.backgroundMusic.play();
 
-        this.player = this.matter.add.circle(
-          this.scale.width / 2,
-          this.scale.height - 50,
-          20,
-          {
-            isStatic: false,
-            restitution: 0.9,
-            frictionAir: 0.01,
-            label: "player",
-          }
-        );
+        // 🎮 Player
+        this.player = this.physics.add.sprite(this.scale.width / 2, this.scale.height - 50, "player");
+        this.player.setCollideWorldBounds(true);
 
-        this.playerGraphics = this.add.graphics({
-          fillStyle: { color: 0xff0000 },
+        // 🔹 Player animations
+        this.anims.create({
+          key: "idle",
+          frames: [{ key: "player", frame: 0 }],
+          frameRate: 1,
+          repeat: -1,
         });
-
-        this.input.keyboard.on("keydown", (e) => {
-          const speed = 10;
-          const { x, y } = this.player.position;
-          if (e.code === "ArrowLeft")
-            this.matter.body.setPosition(this.player, { x: x - speed, y });
-          if (e.code === "ArrowRight")
-            this.matter.body.setPosition(this.player, { x: x + speed, y });
-          if (e.code === "ArrowUp")
-            this.matter.body.setPosition(this.player, { x, y: y - speed });
-          if (e.code === "ArrowDown")
-            this.matter.body.setPosition(this.player, { x, y: y + speed });
+        this.anims.create({
+          key: "walk",
+          frames: this.anims.generateFrameNumbers("player", { start: 1, end: 4 }),
+          frameRate: 10,
+          repeat: -1,
         });
+        this.player.play("idle");
 
-        this.scoreText = this.add.text(16, 16, "Score: 0", {
-          fontSize: "24px",
-          fill: "#ffffff",
-        });
+        // 🔹 Keyboard input
+        this.cursors = this.input.keyboard.createCursorKeys();
 
-        this.collectText = this.add
-          .text(this.scale.width / 2, this.scale.height / 2, "", {
-            fontSize: "22px",
-            color: "#ffff00",
-            fontStyle: "bold",
-          })
-          .setOrigin(0.5)
-          .setVisible(false);
+        // 🔹 Score text
+        this.scoreText = this.add.text(16, 16, "Score: 0", { fontSize: "24px", fill: "#ffffff" });
 
-        this.matter.world.on("collisionstart", this.handleCollision, this);
-
-        this.scale.on("resize", this.resize, this);
-
-        this.spawnLetter();
-
-        // ✨ Random direction change every 2-4 seconds
-        this.time.addEvent({
-          delay: Phaser.Math.Between(2000, 4000),
-          loop: true,
-          callback: () => {
-            this.letterSprites.forEach((sprite) => {
-              sprite.setVelocity(
-                Phaser.Math.FloatBetween(-2, 2),
-                Phaser.Math.FloatBetween(-2, 2)
-              );
-            });
-          },
-        });
-
-        // 🚀 Speed up letters every 5 seconds
-        this.time.addEvent({
-          delay: 5000,
-          loop: true,
-          callback: () => {
-            this.letterSprites.forEach((sprite) => {
-              const v = sprite.body.velocity;
-              sprite.setVelocity(v.x * 1.1, v.y * 1.1);
-            });
-          },
-        });
+        // Spawn first letter
+        this.spawnCurrentLetter();
       }
 
-      resize(gameSize) {
-        const width = gameSize.width;
-        const height = gameSize.height;
-        this.scoreText.setPosition(16, 16);
-        this.collectText.setPosition(width / 2, height / 2);
-      }
+      update() {
+        if (!this.player || !this.cursors) return;
+        const speed = 160;
+        let moving = false;
 
-      updateScore() {
-        this.score += 10;
-        this.scoreText.setText(`Score: ${this.score}`);
-      }
+        this.player.setVelocity(0);
 
-      spawnLetter() {
-        this.letterSprites.forEach((sprite) => sprite.destroy());
-        this.letterSprites = [];
-
-        if (this.currentIndex >= this.letters.length) {
-          this.add.text(
-            this.scale.width / 2 - 150,
-            this.scale.height / 2,
-            "🎉 All letters done! 🎉",
-            {
-              fontSize: "32px",
-              color: "#00ff00",
-            }
-          );
-          return;
+        if (this.cursors.left.isDown) {
+          this.player.setVelocityX(-speed);
+          this.player.setFlipX(false);
+          moving = true;
+        } else if (this.cursors.right.isDown) {
+          this.player.setVelocityX(speed);
+          this.player.setFlipX(true);
+          moving = true;
         }
 
-        const letter = this.letters[this.currentIndex];
+        if (this.cursors.up.isDown) {
+          this.player.setVelocityY(-speed);
+          moving = true;
+        } else if (this.cursors.down.isDown) {
+          this.player.setVelocityY(speed);
+          moving = true;
+        }
+
+        this.player.play(moving ? "walk" : "idle", true);
+      }
+
+      spawnCurrentLetter() {
+        this.letterSprites.forEach((sprite) => sprite.destroy());
+        this.letterSprites = [];
         this.clickCount = 0;
 
+        if (this.currentLetterIndex >= this.letters.length) return;
+
+        const letter = this.letters[this.currentLetterIndex];
         const spacing = this.scale.width / (this.maxRepeats + 1);
         const y = Phaser.Math.Between(100, this.scale.height / 2);
 
         for (let i = 0; i < this.maxRepeats; i++) {
           const x = spacing * (i + 1);
-
-          const letterImage = this.matter.add
-            .image(x, y, letter, undefined, {
-              shape: { type: "circle", radius: 48 },
-              restitution: 1,
-              friction: 0,
-              frictionAir: 0,
-              label: `letter_${letter}_${i}`,
-            })
+          const letterImage = this.physics.add.image(x, y, letter)
             .setScale(0.2)
+            .setBounce(1)
+            .setCollideWorldBounds(true)
             .setVelocity(
-              Phaser.Math.FloatBetween(-2, 2),
-              Phaser.Math.FloatBetween(-2, 2)
-            )
-            .setIgnoreGravity(true);
+              Phaser.Math.Between(-100, 100),
+              Phaser.Math.Between(-100, 100)
+            );
 
           letterImage.letterKey = letter;
           this.letterSprites.push(letterImage);
+
+          this.physics.add.overlap(this.player, letterImage, () => this.collectLetter(letterImage), null, this);
         }
       }
 
-      handleCollision(event) {
-        const pairs = event.pairs;
-        const currentLetter = this.letters[this.currentIndex];
+      collectLetter(letterSprite) {
+        if (!letterSprite.active) return;
 
-        pairs.forEach((pair) => {
-          const { bodyA, bodyB } = pair;
-          const isPlayerA = bodyA.label === "player";
-          const isPlayerB = bodyB.label === "player";
+        letterSprite.destroy();
+        this.letterSprites = this.letterSprites.filter((s) => s !== letterSprite);
 
-          const isLetterA =
-            bodyA.label.startsWith("letter_") &&
-            bodyA.label.includes(currentLetter);
-          const isLetterB =
-            bodyB.label.startsWith("letter_") &&
-            bodyB.label.includes(currentLetter);
+        // 🔊 Letter sound
+        this.sound.play(letterSprite.letterKey);
 
-          if ((isPlayerA && isLetterB) || (isPlayerB && isLetterA)) {
-            const letterBody = isLetterA ? bodyA : bodyB;
+        this.score += 10;
+        this.scoreText.setText("Score: " + this.score);
 
-            const letterSprite = this.letterSprites.find(
-              (sprite) => sprite.body === letterBody
-            );
+        this.clickCount++;
 
-            if (letterSprite) {
-              this.sound.play(letterSprite.letterKey);
-              letterSprite.destroy();
-
-              this.letterSprites = this.letterSprites.filter(
-                (sprite) => sprite !== letterSprite
-              );
-              this.updateScore();
-              this.clickCount++;
-
-              if (this.clickCount >= this.maxRepeats && !this.isRewarding) {
-                this.isRewarding = true;
-                this.showStarCollectAnimation(currentLetter);
-              }
-            }
-          }
-        });
+        if (this.clickCount >= this.maxRepeats && !this.isRewarding) {
+          this.isRewarding = true;
+          this.showLetterReward(letterSprite.letterKey);
+        }
       }
 
-      showStarCollectAnimation(letter) {
+      showLetterReward(letter) {
         const centerX = this.cameras.main.centerX;
         const centerY = this.cameras.main.centerY;
         const rewardKey = `reward_${letter}`;
 
+        // 🔊 Reward sound + dim background
         this.tweens.add({
           targets: this.backgroundMusic,
           volume: 0.1,
           duration: 500,
-          onComplete: () => {
-            this.sound.play(rewardKey, { volume: 0.5 });
-            this.time.delayedCall(4000, () => {
-              this.tweens.add({
-                targets: this.backgroundMusic,
-                volume: 0.2,
-                duration: 500,
-              });
-            });
-          },
+          onComplete: () => this.sound.play(rewardKey, { volume: 0.5 }),
         });
 
-        const rewardImage = this.add
-          .image(centerX, centerY, rewardKey)
-          .setScale(0.5)
-          .setAlpha(0);
+        const rewardImage = this.add.image(centerX, centerY, rewardKey).setScale(0.5).setAlpha(0);
         this.tweens.add({ targets: rewardImage, alpha: 1, duration: 800 });
 
-        const name = this.rewardNameMap[letter] || letter;
-        const rewardText = this.add
-          .text(centerX, centerY + 120, `✨ You got a ${name}! ✨`, {
-            fontSize: "28px",
-            color: "#ffff00",
-            fontStyle: "bold",
-            stroke: "#ffcc00",
-            strokeThickness: 4,
-            shadow: { fill: true, color: "#ffaa00", blur: 10 },
-          })
-          .setOrigin(0.5)
-          .setAlpha(0);
+        const rewardText = this.add.text(centerX, centerY + 120, `✨ You got a ${this.rewardNameMap[letter]}! ✨`, {
+          fontSize: "28px",
+          color: "#ffff00",
+          fontStyle: "bold",
+          stroke: "#ffcc00",
+          strokeThickness: 4,
+          shadow: { fill: true, color: "#ffaa00", blur: 10 },
+        }).setOrigin(0.5).setAlpha(0);
 
         this.tweens.add({ targets: rewardText, alpha: 1, duration: 800 });
         this.tweens.add({
@@ -343,52 +235,33 @@ const PhaserGame = () => {
           delay: 800,
         });
 
-        this.time.delayedCall(4200, () => {
+        this.time.delayedCall(3000, () => {
           rewardImage.destroy();
           rewardText.destroy();
-          this.currentIndex++;
+
+          this.currentLetterIndex++;
           this.isRewarding = false;
 
-          if (this.currentIndex >= this.letters.length) {
-            this.showFinalCelebration();
+          if (this.currentLetterIndex < this.letters.length) {
+            this.spawnCurrentLetter();
           } else {
-            this.spawnLetter();
+            this.showFinalCelebration();
           }
+
+          // Restore bg music volume
+          this.tweens.add({ targets: this.backgroundMusic, volume: 0.2, duration: 500 });
         });
       }
 
       showFinalCelebration() {
-        this.add
-          .text(
-            this.scale.width / 2,
-            this.scale.height / 2,
-            "🎊 You collected all letters! 🎊",
-            {
-              fontSize: "32px",
-              color: "#00ff00",
-              fontStyle: "bold",
-            }
-          )
-          .setOrigin(0.5);
-      }
-
-      update() {
-        this.playerGraphics.clear();
-        this.playerGraphics.fillCircle(
-          this.player.position.x,
-          this.player.position.y,
-          20
-        );
+        this.add.text(
+          this.scale.width / 2,
+          this.scale.height / 2,
+          "🎊 You collected all letters! 🎊",
+          { fontSize: "32px", color: "#00ff00", fontStyle: "bold" }
+        ).setOrigin(0.5);
       }
     }
-
-    const resizeGame = () => {
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-      if (gameRef.current && gameRef.current.scale) {
-        gameRef.current.scale.resize(width, height);
-      }
-    };
 
     gameRef.current = new Phaser.Game({
       type: Phaser.AUTO,
@@ -397,22 +270,11 @@ const PhaserGame = () => {
       backgroundColor: "#1a1a1a",
       parent: "phaser-container",
       scene: LetterScene,
-      physics: {
-        default: "matter",
-        matter: {
-          debug: false,
-        },
-      },
-      scale: {
-        mode: Phaser.Scale.RESIZE,
-        autoCenter: Phaser.Scale.CENTER_BOTH,
-      },
+      physics: { default: "arcade", arcade: { debug: false } },
+      scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
     });
 
-    window.addEventListener("resize", resizeGame);
-
     return () => {
-      window.removeEventListener("resize", resizeGame);
       if (gameRef.current) {
         gameRef.current.destroy(true);
         gameRef.current = null;
@@ -420,30 +282,7 @@ const PhaserGame = () => {
     };
   }, []);
 
-  return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        width: "100vw",
-        height: "100vh",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        id="phaser-container"
-        style={{
-          flex: 1,
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      />
-    </div>
-  );
+  return <div id="phaser-container" style={{ width: "100%", height: "100vh" }} />;
 };
 
 export default PhaserGame;
